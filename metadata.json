@@ -1,0 +1,6 @@
+{
+  "name": "Cờ Cá Ngựa Studio — Royal Ludo",
+  "description": "Game Cờ Cá Ngựa Việt Nam cao cấp với bàn cờ SVG 56 ô, 4 chủ đề thẩm mỹ, phổ màu tùy biến, hiệu ứng đá quân, âm thanh Web Audio và lịch sử nước đi tua ngược thời gian.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
