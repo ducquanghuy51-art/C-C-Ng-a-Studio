@@ -31,7 +31,7 @@ import type { ClubId } from '../data/clubs';
 import type { ThemeConfig } from '../themes/themes';
 import { getPieceColorPalette } from '../utils/color';
 import { BoardHorses3DLayer, type RenderedBoardHorseItem } from './BoardHorses3DLayer';
-import { HorseHitTargetSvg } from './HorseSvg';
+import { HorseHitTargetSvg, HorseSvg } from './HorseSvg';
 
 export interface ActiveHopAnimation {
   horseId: string;
@@ -109,6 +109,7 @@ export const LudoBoard: React.FC<LudoBoardProps> = ({
   onSelectHorseMove,
 }) => {
   const [hoveredHorseId, setHoveredHorseId] = useState<string | null>(null);
+  const [svgFallback, setSvgFallback] = useState(false);
 
   const playerByCorner = useMemo(() => {
     const map = new Map<CornerSlot, PlayerConfig>();
@@ -751,6 +752,12 @@ export const LudoBoard: React.FC<LudoBoardProps> = ({
           if (flybackAnim && flybackAnim.horseId === horse.id) {
             return null;
           }
+          if (svgFallback) {
+            return <HorseSvg key={horse.id} id={horse.id} horseNumber={horse.index}
+              color={player.color} clubId={player.clubId} x={pos.x} y={pos.y}
+              isBoardDark={theme.isDark} isSelectable={isSelectable} isDangerous={isDangerous}
+              playerName={player.name} onSelect={() => onSelectHorseMove(horse.id)} />;
+          }
           return (
             <HorseHitTargetSvg
               key={horse.id}
@@ -772,7 +779,7 @@ export const LudoBoard: React.FC<LudoBoardProps> = ({
       </svg>
 
       {/* Synchronized Three.js WebGL PBR 3D Sculptural Warhorses Layer */}
-      <BoardHorses3DLayer
+      {!svgFallback && <BoardHorses3DLayer
         horses={renderedHorses.map<RenderedBoardHorseItem>((item) => ({
           horse: item.horse,
           player: item.player,
@@ -784,7 +791,8 @@ export const LudoBoard: React.FC<LudoBoardProps> = ({
         }))}
         flybackAnim={flybackAnim}
         themeId={theme.id}
-      />
+        onUnavailable={() => setSvgFallback(true)}
+      />}
 
       {/* Knockout Dramatic Floating Banner */}
       {kickEffect && (

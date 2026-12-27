@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
@@ -159,6 +159,7 @@ export const Dice3DStage: React.FC<Dice3DStageProps> = ({
   onRollSettled,
 }) => {
   const mountRef = useRef<HTMLDivElement | null>(null);
+  const [fallback, setFallback] = useState(false);
 
   // Store latest callbacks & props in refs so WebGL scene never tears down on UI state changes
   const onBounceRef = useRef(onBounce);
@@ -185,16 +186,22 @@ export const Dice3DStage: React.FC<Dice3DStageProps> = ({
     const initialW = Math.max(container.clientWidth, 240);
     const initialH = Math.max(container.clientHeight, 180);
 
-    const renderer = new THREE.WebGLRenderer({
-      antialias: !isSoftwareGl,
-      alpha: false,
-      powerPreference: 'high-performance',
-    });
+    let renderer: THREE.WebGLRenderer;
+    try {
+      renderer = new THREE.WebGLRenderer({
+        antialias: !isSoftwareGl,
+        alpha: false,
+        powerPreference: 'high-performance',
+      });
+    } catch {
+      setFallback(true);
+      return;
+    }
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.12;
     renderer.setPixelRatio(
-      isSoftwareGl ? 1 : Math.min(window.devicePixelRatio || 1, 2)
+      isSoftwareGl ? 1 : Math.min(window.devicePixelRatio || 1, window.matchMedia('(pointer: coarse)').matches ? 1.5 : 2)
     );
     renderer.shadowMap.enabled = !isSoftwareGl;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -1004,6 +1011,12 @@ export const Dice3DStage: React.FC<Dice3DStageProps> = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  useEffect(() => {
+    if (!fallback || !isRolling) return;
+    const timer = window.setTimeout(() => onRollSettledRef.current?.(rollSequenceId), 450);
+    return () => window.clearTimeout(timer);
+  }, [fallback, isRolling, rollSequenceId]);
+
   // Sync theme materials live without recreating WebGL context
   useEffect(() => {
     controllerRef.current?.applyTheme(themeId);
@@ -1055,6 +1068,9 @@ export const Dice3DStage: React.FC<Dice3DStageProps> = ({
         className="w-full h-full"
         data-testid="dice-3d-canvas-host"
       />
+      {fallback && <div className="absolute inset-0 flex items-center justify-center gap-3 bg-stone-900 text-amber-200 text-6xl" aria-hidden="true">
+        {values.map((v, i) => <span key={i} className={isRolling ? 'animate-pulse' : ''}>{['⚀','⚁','⚂','⚃','⚄','⚅'][v - 1]}</span>)}
+      </div>}
     </div>
   );
 };

@@ -26,6 +26,59 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* Keep the board prominent while controls and history remain reachable. */
+html, body, #root {
+  width: 100%;
+  margin: 0;
+  overscroll-behavior-x: none;
+}
+body {
+  padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px)
+    env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+  background: #181411;
+}
+button, [role="button"] { touch-action: manipulation; }
+[data-game-shell] { min-height: 100dvh; }
+[data-game-header] { padding-block: 0.5rem; }
+[data-board-column] { min-width: 0; }
+[data-board-column] > :first-child { width: 100%; }
+
+@media (orientation: landscape) and (min-width: 850px) {
+  [data-game-header] { flex-wrap: nowrap; gap: 0.75rem; }
+  [data-game-header] [role="group"] button > span:first-child { display: none; }
+  [data-game-header] [role="group"] button > span:last-child { display: block; }
+  [data-game-header] [role="group"] button { padding: 0.45rem; }
+  [data-game-arena] {
+    display: grid;
+    grid-template-columns: minmax(0, 1.55fr) minmax(270px, 0.75fr);
+    grid-template-areas: "board controls" "board history";
+    grid-template-rows: auto minmax(0, 1fr);
+    align-items: start;
+    gap: 0.8rem 1.1rem;
+    padding-block: 0.65rem;
+    max-width: 1600px;
+  }
+  [data-board-column] { grid-area: board; align-self: start; }
+  [data-board-column] > :first-child {
+    width: min(100%, calc(100dvh - var(--game-header-height, 64px) - 24px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)));
+    max-width: 900px;
+  }
+  [data-controls-column] { grid-area: controls; }
+  [data-history-column] { grid-area: history; min-height: 0; max-height: 42dvh; overflow: auto; }
+}
+@media (max-width: 600px) {
+  [data-game-header] { gap: 0.4rem; padding-inline: 0.65rem; }
+  [data-game-header] button { min-height: 36px; }
+  [data-game-arena] { gap: 0.65rem; padding: 0.5rem; }
+  [data-testid="dice-3d-stage"] { height: 132px; }
+  [data-game-arena] section { padding: 0.75rem; }
+}
+@media (pointer: coarse) {
+  [data-game-header] button { min-width: 36px; min-height: 40px; }
+  [data-setup-shortcuts] { display: none; }
+  .keyboard-hint { display: none; }
+}
+
 /* Board Shake Animation on Kick / Knockout */
 @keyframes board-shake {
   0%, 100% { transform: translate3d(0, 0, 0) rotate(0deg); }

@@ -382,7 +382,7 @@ export const MiniHorsePreview: React.FC<{
 
   const snapshotUrl = useMemo(
     () =>
-      renderHorse3DSnapshot({
+      typeof window !== 'undefined' && window.matchMedia('(pointer: coarse)').matches ? null : renderHorse3DSnapshot({
         color,
         clubId: clubId ?? 'none',
         number,

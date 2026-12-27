@@ -29,6 +29,7 @@ export interface BoardHorses3DLayerProps {
   horses: RenderedBoardHorseItem[];
   flybackAnim: ActiveFlybackAnimation | null;
   themeId: ThemeId;
+  onUnavailable?: () => void;
 }
 
 const BOARD_HORSE_SCALE = 21.0;
@@ -72,6 +73,7 @@ export const BoardHorses3DLayer: React.FC<BoardHorses3DLayerProps> = ({
   horses,
   flybackAnim,
   themeId,
+  onUnavailable,
 }) => {
   const mountRef = useRef<HTMLDivElement | null>(null);
   const handleRef = useRef<SceneHandle | null>(null);
@@ -91,11 +93,13 @@ export const BoardHorses3DLayer: React.FC<BoardHorses3DLayerProps> = ({
         powerPreference: 'high-performance',
       });
     } catch {
+      onUnavailable?.();
       return;
     }
 
     const isSoftwareGl = detectSoftwareWebGL(renderer);
-    renderer.setPixelRatio(isSoftwareGl ? 1 : Math.min(window.devicePixelRatio || 1, 2));
+    const coarse = window.matchMedia('(pointer: coarse)').matches;
+    renderer.setPixelRatio(isSoftwareGl ? 1 : Math.min(window.devicePixelRatio || 1, coarse ? 1.5 : 2));
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 0.95;
@@ -232,7 +236,7 @@ export const BoardHorses3DLayer: React.FC<BoardHorses3DLayerProps> = ({
       if (renderDirty) {
         renderDirty = false;
         afterDraw(drawFrame);
-      } else if (pulseActive && !isSoftwareGl) {
+      } else if (pulseActive && !isSoftwareGl && !coarse) {
         // Gentle GPU-only halo breathing while awaiting human horse pick
         afterDraw(drawFrame);
       } else {

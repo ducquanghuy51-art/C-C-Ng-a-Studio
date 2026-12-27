@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { CLUB_MAP, type FootballClub } from '../data/clubs';
 import type { CornerSlot, DiceMode, GameConfig, PlayerConfig } from '../game/types';
+import type { MatchRecord } from '../game/storage';
 import { THEME_LIST, THEMES, type ThemeId } from '../themes/themes';
 import { DEFAULT_PLAYER_COLORS, findSimilarColorPairs } from '../utils/color';
 import { ClubCrestIcon } from './ClubCrestSvg';
@@ -23,6 +24,8 @@ export interface SetupScreenProps {
   initialConfig: GameConfig;
   onStartGame: (config: GameConfig) => void;
   onThemePreviewChange: (themeId: ThemeId) => void;
+  onResume?: () => void;
+  records?: MatchRecord[];
 }
 
 const DEFAULT_NAMES = ['Đội Đỏ', 'Đội Xanh', 'Đội Vàng', 'Đội Lục'];
@@ -37,6 +40,8 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
   initialConfig,
   onStartGame,
   onThemePreviewChange,
+  onResume,
+  records = [],
 }) => {
   const [themeId, setThemeId] = useState<ThemeId>(initialConfig.theme);
   const [playerCount, setPlayerCount] = useState<2 | 3 | 4>(
@@ -213,6 +218,29 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
             })}
           </div>
         </header>
+
+        {(onResume || records.length > 0) && (
+          <section className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border p-4"
+            style={{ backgroundColor: theme.panelBg, borderColor: theme.panelBorder }}>
+            <div>
+              <h2 className="font-semibold">Hành trình của bạn</h2>
+              <p className="text-sm" style={{ color: theme.textSecondary }}>
+                {records.length > 0 ? `${records.length} ván đã hoàn thành · Gần nhất: ${records[0].winner}` : 'Có ván đã lưu trên thiết bị.'}
+              </p>
+            </div>
+            {onResume && <button type="button" onClick={onResume}
+              className="rounded-xl px-5 py-3 font-bold" style={{ backgroundColor: theme.accent, color: theme.accentText }}>
+              Tiếp tục ván
+            </button>}
+            {records.length > 0 && <details className="w-full text-sm" style={{ color: theme.textSecondary }}>
+              <summary className="cursor-pointer font-semibold">Kỷ lục &amp; kết quả gần đây</summary>
+              <p className="mt-2">Ít lượt nhất · {Math.min(...records.map(r => r.turns))} lượt</p>
+              <ul className="mt-1 space-y-1">
+                {records.slice(0, 5).map(r => <li key={r.id}>{r.winner} · {r.turns} lượt · {new Date(r.date).toLocaleDateString('vi-VN')}</li>)}
+              </ul>
+            </details>}
+          </section>
+        )}
 
         {/* Main 2-Column Studio Stage */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
@@ -683,6 +711,7 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
 
       {/* Clean Single-Line Flat Control Hint in Bottom Safe Margin */}
       <footer
+        data-setup-shortcuts
         className="max-w-6xl w-full mx-auto pt-4 text-center text-xs"
         style={{ color: theme.textMuted }}
       >

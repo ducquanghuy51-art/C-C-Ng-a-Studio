@@ -17,11 +17,13 @@ export interface DiceTrayProps {
   currentPlayer: PlayerConfig;
   statusMessage: string;
   legalMoves: MoveOption[];
+  selectableMoves: MoveOption[];
   twoDiceFilter: TwoDiceFilterMode;
   aiPausedForHistory: boolean;
   isPaused?: boolean;
   onChangeTwoDiceFilter: (mode: TwoDiceFilterMode) => void;
   onRoll: () => void;
+  onSelectHorse: (horseId: string) => void;
   onResumeAi: () => void;
   onDiceBounce?: (intensity: number, kind: 'floor' | 'wall' | 'die') => void;
   onDiceSettled?: (rollSeqId: number) => void;
@@ -38,11 +40,13 @@ export const DiceTray: React.FC<DiceTrayProps> = ({
   currentPlayer,
   statusMessage,
   legalMoves,
+  selectableMoves,
   twoDiceFilter,
   aiPausedForHistory,
   isPaused = false,
   onChangeTwoDiceFilter,
   onRoll,
+  onSelectHorse,
   onResumeAi,
   onDiceBounce,
   onDiceSettled,
@@ -253,6 +257,21 @@ export const DiceTray: React.FC<DiceTrayProps> = ({
       )}
 
       {/* Primary Action Button */}
+      {!isPaused && !isRolling && phase === 'awaiting-move' && currentPlayer.type === 'human' && selectableMoves.length > 0 && (
+        <div className="space-y-2">
+          <p className="text-sm font-semibold" style={{ color: theme.textSecondary }}>Chọn quân ngựa</p>
+          <div className="grid grid-cols-2 gap-2">
+            {selectableMoves.map(move => {
+              const horseNumber = Number(move.horseId.split('-h')[1]);
+              return <button key={move.id} type="button" onClick={() => onSelectHorse(move.horseId)}
+                className="min-h-11 rounded-xl border px-3 py-2 text-left text-sm font-semibold"
+                style={{ backgroundColor: theme.panelBgSubtle, borderColor: theme.panelBorder, color: theme.textPrimary }}>
+                Ngựa {horseNumber} · {move.kind === 'deploy' ? 'Xuất quân' : `Tiến ${move.steps} ô`}
+              </button>;
+            })}
+          </div>
+        </div>
+      )}
       {aiPausedForHistory && currentPlayer.type === 'ai' && phase !== 'finished' ? (
         <button
           type="button"
@@ -288,7 +307,7 @@ export const DiceTray: React.FC<DiceTrayProps> = ({
               ? `${currentPlayer.name} đang suy nghĩ...`
               : phase === 'awaiting-move'
               ? 'Chọn quân ngựa trên bàn cờ'
-              : 'Tung Xúc Xắc (Space)'}
+              : <>Tung xúc xắc <span className="keyboard-hint">(Space)</span></>}
           </span>
         </button>
       )}

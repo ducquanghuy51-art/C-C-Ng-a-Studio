@@ -47,6 +47,13 @@ import type {
 import { THEME_LIST, THEMES, type ThemeId } from './themes/themes';
 import { DEFAULT_PLAYER_COLORS } from './utils/color';
 import { soundEngine } from './utils/sound';
+import { Capacitor } from '@capacitor/core';
+import { App as CapacitorApp } from '@capacitor/app';
+import { gameFeedback } from './utils/haptics';
+import {
+  loadPreferences, savePreferences, loadMatch, saveMatch, loadRecords, recordMatch,
+  type SavedMatch, type MatchRecord,
+} from './game/storage';
 import { DiceTray, type TwoDiceFilterMode } from './components/DiceTray';
 import { HistoryPanel } from './components/HistoryPanel';
 import { MiniHorsePreview } from './components/HorseSvg';
@@ -82,17 +89,20 @@ function shouldAutostart(): boolean {
 }
 
 export default function App() {
-  const [config, setConfig] = useState<GameConfig>(() => createDefaultConfig());
-  const [themeId, setThemeId] = useState<ThemeId>(config.theme);
+  const [preferences] = useState(loadPreferences);
+  const [bootMatch] = useState(loadMatch);
+  const [config, setConfig] = useState<GameConfig>(() => bootMatch?.state.config ??
+    { ...createDefaultConfig(), theme: preferences.theme, dangerAlert: preferences.dangerAlert });
+  const [themeId, setThemeId] = useState<ThemeId>(preferences.theme);
   const [screen, setScreen] = useState<AppScreen>(() =>
     shouldAutostart() ? 'playing' : 'title'
   );
 
   const [gameState, setGameState] = useState<GameCoreState>(() =>
-    createInitialGameState(config)
+    bootMatch?.state ?? createInitialGameState(config)
   );
   const [timeline, setTimeline] = useState<TimelineState>(() =>
-    createInitialTimeline(createInitialGameState(config))
+    bootMatch?.timeline ?? createInitialTimeline(createInitialGameState(config))
   );
 
   // Live UI & FX state
@@ -103,9 +113,20 @@ export default function App() {
     'Sẵn sàng — Nhấn Tung Xúc Xắc để bắt đầu lượt đầu tiên.'
   );
   const [twoDiceFilter, setTwoDiceFilter] = useState<TwoDiceFilterMode>('auto');
-  const [showDangerAlert, setShowDangerAlert] = useState<boolean>(config.dangerAlert);
-  const [muted, setMuted] = useState<boolean>(false);
-  const [volume, setVolume] = useState<number>(0.65);
+  const [showDangerAlert, setShowDangerAlert] = useState<boolean>(preferences.dangerAlert);
+  const [muted, setMuted] = useState<boolean>(preferences.muted);
+  const [volume, setVolume] = useState<number>(preferences.volume);
+  const [hasSavedMatch, setHasSavedMatch] = useState(!!bootMatch);
+  const [records, setRecords] = useState<MatchRecord[]>(loadRecords);
+  const savedMatchRef = useRef<SavedMatch | null>(bootMatch);
+  const wasInMatchRef = useRef(false);
+  const matchIdRef = useRef(bootMatch?.id ?? '');
+  const elapsedRef = useRef(bootMatch?.elapsedMs ?? 0);
+  const activeSinceRef = useRef<number | null>(null);
+  const screenRef = useRef(screen);
+  screenRef.current = screen;
+  const stateRef = useRef(gameState);
+  stateRef.current = gameState;
   const [aiPausedForHistory, setAiPausedForHistory] = useState<boolean>(false);
 
   // Animation & Visual FX states
@@ -132,6 +153,20 @@ export default function App() {
   // Mirror state to document.body.dataset.state for accessibility & automation
   useEffect(() => {
     document.body.dataset.state = screen;
+    window.scrollTo(0, 0);
+  }, [screen]);
+
+  useEffect(() => {
+    const header = document.querySelector<HTMLElement>('[data-game-header]');
+    if (!header) return;
+    const measure = () => document.documentElement.style.setProperty('--game-header-height', `${header.getBoundingClientRect().height}px`);
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(header);
+    return () => {
+      observer.disconnect();
+      document.documentElement.style.removeProperty('--game-header-height');
+    };
   }, [screen]);
 
   // Sync audio controls
@@ -142,6 +177,41 @@ export default function App() {
   useEffect(() => {
     soundEngine.setVolume(volume);
   }, [volume]);
+
+  useEffect(() => {
+    savePreferences({ theme: themeId, dangerAlert: showDangerAlert, muted, volume });
+  }, [themeId, showDangerAlert, muted, volume]);
+
+  const getElapsed = useCallback(() => elapsedRef.current +
+    (activeSinceRef.current === null ? 0 : Math.max(0, performance.now() - activeSinceRef.current)), []);
+
+  useEffect(() => {
+    if (screen !== 'playing') return;
+    activeSinceRef.current = performance.now();
+    return () => {
+      elapsedRef.current = getElapsed();
+      activeSinceRef.current = null;
+    };
+  }, [screen, getElapsed]);
+
+  useEffect(() => {
+    if ((screen === 'title' && !wasInMatchRef.current) || !matchIdRef.current) return;
+    wasInMatchRef.current = screen !== 'title';
+    const match: SavedMatch = {
+      version: 1, id: matchIdRef.current, elapsedMs: getElapsed(), timeline,
+      state: { ...gameState, config: { ...gameState.config, theme: themeId, dangerAlert: showDangerAlert } },
+    };
+    savedMatchRef.current = match;
+    saveMatch(match);
+    setHasSavedMatch(true);
+    if (gameState.phase === 'finished' && gameState.winnerId !== null) {
+      const winner = gameState.config.players.find(p => p.id === gameState.winnerId);
+      if (winner) setRecords(recordMatch({
+        id: match.id, winner: winner.name, turns: gameState.turnNumber,
+        elapsedMs: match.elapsedMs, date: new Date().toISOString(),
+      }));
+    }
+  }, [screen, gameState, timeline, themeId, showDangerAlert, getElapsed]);
 
   const cancelPendingWork = useCallback(() => {
     runEpochRef.current += 1;
@@ -157,6 +227,38 @@ export default function App() {
     setHopAnim(null);
     setFlybackAnim(null);
   }, []);
+
+  const pauseGame = useCallback(() => {
+    if (screenRef.current !== 'playing') return;
+    cancelPendingWork();
+    setDisplayDice(stateRef.current.dice);
+    setKickEffect(null);
+    setCelebration(null);
+    setScreen('paused');
+  }, [cancelPendingWork]);
+
+  useEffect(() => {
+    const onVisibility = () => { if (document.hidden) pauseGame(); };
+    document.addEventListener('visibilitychange', onVisibility);
+    let disposed = false;
+    const handles: { remove: () => Promise<void> }[] = [];
+    if (Capacitor.isNativePlatform()) {
+      const add = (promise: Promise<{ remove: () => Promise<void> }>) => {
+        void promise.then(handle => { if (disposed) void handle.remove(); else handles.push(handle); }).catch(() => {});
+      };
+      add(CapacitorApp.addListener('appStateChange', ({ isActive }) => { if (!isActive) pauseGame(); }));
+      add(CapacitorApp.addListener('backButton', () => {
+        if (screenRef.current === 'playing') pauseGame();
+        else if (screenRef.current === 'paused' || screenRef.current === 'gameover') setScreen('title');
+        else void CapacitorApp.exitApp();
+      }));
+    }
+    return () => {
+      disposed = true;
+      document.removeEventListener('visibilitychange', onVisibility);
+      handles.forEach(h => { void h.remove(); });
+    };
+  }, [pauseGame]);
 
   const legalMoves = useMemo(() => getLegalMoves(gameState), [gameState]);
 
@@ -224,6 +326,9 @@ export default function App() {
   const startFreshMatch = useCallback(
     (nextConfig: GameConfig) => {
       cancelPendingWork();
+      matchIdRef.current = globalThis.crypto?.randomUUID?.() ?? `match-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+      elapsedRef.current = 0;
+      if (activeSinceRef.current !== null) activeSinceRef.current = performance.now();
       const normalizedConfig: GameConfig = {
         ...nextConfig,
         theme: nextConfig.theme,
@@ -250,6 +355,26 @@ export default function App() {
     },
     [cancelPendingWork]
   );
+
+  const resumeSavedMatch = useCallback(() => {
+    const saved = savedMatchRef.current;
+    if (!saved) return;
+    cancelPendingWork();
+    matchIdRef.current = saved.id;
+    elapsedRef.current = saved.elapsedMs;
+    const restored = saved.state;
+    setConfig(restored.config);
+    setThemeId(restored.config.theme);
+    setShowDangerAlert(restored.config.dangerAlert);
+    setGameState(restored);
+    setTimeline(saved.timeline);
+    setDisplayDice(restored.dice);
+    setTwoDiceFilter('auto');
+    setAiPausedForHistory(false);
+    setStatusMessage(restored.phase === 'finished' ? 'Ván đấu đã kết thúc.' :
+      `Lượt của ${getCurrentPlayer(restored).name} — ${restored.phase === 'awaiting-roll' ? 'Tung xúc xắc.' : 'Chọn quân ngựa.'}`);
+    setScreen(restored.phase === 'finished' ? 'gameover' : 'playing');
+  }, [cancelPendingWork]);
 
   /** Smoothly animate a horse hopping step-by-step along pathPoints */
   const animateHopPath = useCallback(
@@ -368,6 +493,7 @@ export default function App() {
       const epoch = runEpochRef.current;
       const points = move.pathPoints.map(resolveBoardPointRef);
       const actingPlayer = getCurrentPlayer(stateSnapshot);
+      gameFeedback('move');
 
       if (move.kind === 'deploy') {
         soundEngine.playDeploy();
@@ -380,6 +506,7 @@ export default function App() {
 
       // Trigger Kick FX (Shockwave + Board Shake + Banner + Flyback + Audio)
       if (result.kickedHorse && result.kickedPlayer) {
+        gameFeedback('kick');
         const collisionTrackIdx =
           (CORNER_START_INDEX[actingPlayer.corner] + result.movedHorse.progress) % 56;
         const fromPt = getTrackPixel(collisionTrackIdx);
@@ -426,6 +553,7 @@ export default function App() {
 
       // Trigger Home Climb / Victory Celebration
       if (result.actionType === 'win') {
+        gameFeedback('win');
         soundEngine.playVictory();
         const fxId = fxIdRef.current++;
         setCelebration({
@@ -497,6 +625,7 @@ export default function App() {
     if (stateSnapshot.phase !== 'awaiting-roll') return;
     const epoch = runEpochRef.current;
     const actingPlayer = getCurrentPlayer(stateSnapshot);
+    gameFeedback('roll');
 
     // Pre-roll target result so Three.js rigid-body physics tumbles freely & settles with exact TOP (+Y) face
     const finalDice = rollDiceValues(stateSnapshot.config.diceMode);
@@ -707,7 +836,7 @@ export default function App() {
       if (e.key === 'Escape' || (!isInput && e.key.toLowerCase() === 'p')) {
         if (screen === 'playing') {
           e.preventDefault();
-          setScreen('paused');
+          pauseGame();
         } else if (screen === 'paused') {
           e.preventDefault();
           setScreen('playing');
@@ -735,7 +864,7 @@ export default function App() {
 
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [screen, handleHumanRoll, handleUndo, handleRedo]);
+  }, [screen, handleHumanRoll, handleUndo, handleRedo, pauseGame]);
 
   // Title / Setup Screen
   if (screen === 'title') {
@@ -744,6 +873,8 @@ export default function App() {
         initialConfig={{ ...config, theme: themeId }}
         onStartGame={startFreshMatch}
         onThemePreviewChange={setThemeId}
+        onResume={hasSavedMatch ? resumeSavedMatch : undefined}
+        records={records}
       />
     );
   }
@@ -751,11 +882,13 @@ export default function App() {
   // Active Playing / Paused / Victory Studio Shell
   return (
     <div
+      data-game-shell
       className="min-h-screen w-full transition-colors duration-300 flex flex-col"
       style={{ backgroundColor: theme.appBg, color: theme.textPrimary }}
     >
       {/* Compact Game Utility Bar (No website nav chrome — pure tabletop controls) */}
       <div
+        data-game-header
         className="w-full border-b px-3 sm:px-5 py-2.5 flex flex-wrap items-center justify-between gap-3"
         style={{
           backgroundColor: theme.panelBg,
@@ -870,7 +1003,7 @@ export default function App() {
           {/* Direct Game Controls: Tạm dừng / Tiếp tục, Chơi lại từ đầu, Chơi ván mới */}
           <button
             type="button"
-            onClick={() => setScreen(screen === 'paused' ? 'playing' : 'paused')}
+            onClick={() => screen === 'paused' ? setScreen('playing') : pauseGame()}
             title={screen === 'paused' ? 'Tiếp tục ván đấu (Esc)' : 'Tạm dừng ván đấu (Esc)'}
             aria-label={screen === 'paused' ? 'Tiếp tục' : 'Tạm dừng'}
             data-testid="pause-toggle-btn"
@@ -942,9 +1075,9 @@ export default function App() {
       </div>
 
       {/* Main 3-Zone Responsive Studio Arena */}
-      <main className="flex-1 w-full max-w-[1440px] mx-auto px-3 sm:px-5 py-4 grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+      <main data-game-arena className="flex-1 w-full max-w-[1440px] mx-auto px-3 sm:px-5 py-4 grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
         {/* Center Board (Rendered first on mobile for immediate focus, col-span-6 on desktop) */}
-        <div className="order-1 lg:order-2 lg:col-span-6 flex flex-col items-center justify-center">
+        <div data-board-column className="order-1 lg:order-2 lg:col-span-6 flex flex-col items-center justify-center">
           <LudoBoard
             state={gameState}
             theme={theme}
@@ -962,7 +1095,7 @@ export default function App() {
         </div>
 
         {/* Left Control & Dice Column (order-2 on mobile so Dice sits right below Board!) */}
-        <div className="order-2 lg:order-1 lg:col-span-3 space-y-4">
+        <div data-controls-column className="order-2 lg:order-1 lg:col-span-3 space-y-4">
           <DiceTray
             theme={theme}
             diceMode={gameState.config.diceMode}
@@ -974,11 +1107,13 @@ export default function App() {
             currentPlayer={currentPlayer}
             statusMessage={statusMessage}
             legalMoves={legalMoves}
+            selectableMoves={filteredMoves}
             twoDiceFilter={effectiveTwoDiceFilter}
             aiPausedForHistory={aiPausedForHistory}
             isPaused={screen === 'paused'}
             onChangeTwoDiceFilter={setTwoDiceFilter}
             onRoll={handleHumanRoll}
+            onSelectHorse={handleSelectHorseMove}
             onResumeAi={() => setAiPausedForHistory(false)}
             onDiceBounce={handleDiceBounce}
             onDiceSettled={handleDiceSettled}
@@ -1060,7 +1195,7 @@ export default function App() {
         </div>
 
         {/* Right Move History & Time-Travel Panel */}
-        <div className="order-3 lg:col-span-3">
+        <div data-history-column className="order-3 lg:col-span-3">
           <HistoryPanel
             theme={theme}
             entries={timeline.entries}
