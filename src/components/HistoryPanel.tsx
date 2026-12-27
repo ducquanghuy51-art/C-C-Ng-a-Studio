@@ -30,8 +30,13 @@ export const HistoryPanel: React.FC<HistoryPanelProps> = ({
   useEffect(() => {
     if (cursor === entries.length - 1 && scrollContainerRef.current) {
       scrollContainerRef.current.scrollTop = scrollContainerRef.current.scrollHeight;
-    } else if (activeItemRef.current) {
-      activeItemRef.current.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    } else if (activeItemRef.current && scrollContainerRef.current) {
+      const container = scrollContainerRef.current;
+      const item = activeItemRef.current;
+      const top = item.offsetTop - container.offsetTop;
+      if (top < container.scrollTop || top + item.offsetHeight > container.scrollTop + container.clientHeight) {
+        container.scrollTo({ top: Math.max(0, top - 4), behavior: 'smooth' });
+      }
     }
   }, [entries.length, cursor]);
 
@@ -39,7 +44,8 @@ export const HistoryPanel: React.FC<HistoryPanelProps> = ({
 
   return (
     <aside
-      className="rounded-2xl border flex flex-col min-h-[340px] lg:h-[740px] overflow-hidden"
+      data-history-panel
+      className="rounded-2xl border flex flex-col overflow-hidden"
       style={{
         backgroundColor: theme.panelBg,
         borderColor: theme.panelBorder,
@@ -48,6 +54,7 @@ export const HistoryPanel: React.FC<HistoryPanelProps> = ({
     >
       {/* Header + Undo / Redo Toolbar */}
       <div
+        data-history-header
         className="px-4 py-3 border-b space-y-2.5 shrink-0"
         style={{ borderColor: theme.panelBorder }}
       >
@@ -70,7 +77,7 @@ export const HistoryPanel: React.FC<HistoryPanelProps> = ({
           </span>
         </div>
 
-        <div className="grid grid-cols-2 gap-2">
+        <div className="history-actions">
           <button
             type="button"
             onClick={onUndo}
@@ -85,7 +92,7 @@ export const HistoryPanel: React.FC<HistoryPanelProps> = ({
             }}
           >
             <Undo2 className="w-3.5 h-3.5" />
-            <span>Đi lại (Undo)</span>
+            <span>Đi lại</span>
           </button>
           <button
             type="button"
@@ -101,7 +108,7 @@ export const HistoryPanel: React.FC<HistoryPanelProps> = ({
             }}
           >
             <Redo2 className="w-3.5 h-3.5" />
-            <span>Đi tiếp (Redo)</span>
+            <span>Đi tiếp</span>
           </button>
         </div>
       </div>
@@ -138,12 +145,14 @@ export const HistoryPanel: React.FC<HistoryPanelProps> = ({
 
           return (
             <button
+              data-history-entry
               key={`${entry.id}-${idx}`}
               ref={isCurrent ? activeItemRef : null}
               type="button"
               onClick={() => onJumpTo(idx)}
               aria-current={isCurrent ? 'step' : undefined}
               aria-label={`Tua về bước ${idx}: ${entry.description}`}
+              title={entry.description}
               className="w-full text-left px-3 py-2.5 rounded-xl transition-all cursor-pointer block border"
               style={{
                 backgroundColor: isCurrent
@@ -209,6 +218,7 @@ export const HistoryPanel: React.FC<HistoryPanelProps> = ({
 
       {/* Footer Hint */}
       <div
+        data-history-hint
         className="px-4 py-2 border-t text-[11px] shrink-0"
         style={{ borderColor: theme.panelBorder, color: theme.textMuted }}
       >

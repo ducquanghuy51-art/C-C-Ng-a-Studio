@@ -8,8 +8,6 @@ import {
   RotateCcw,
   PlusCircle,
   Palette,
-  Bot,
-  User,
 } from 'lucide-react';
 import type { ClubId } from './data/clubs';
 import { chooseBestAiMove } from './game/ai';
@@ -56,7 +54,7 @@ import {
 } from './game/storage';
 import { DiceTray, type TwoDiceFilterMode } from './components/DiceTray';
 import { HistoryPanel } from './components/HistoryPanel';
-import { MiniHorsePreview } from './components/HorseSvg';
+import { TeamProgressPanel } from './components/TeamProgressPanel';
 import {
   LudoBoard,
   type ActiveFlybackAnimation,
@@ -1119,79 +1117,10 @@ export default function App() {
             onDiceSettled={handleDiceSettled}
           />
 
-          {/* Players Scoreboard & Horse Progress */}
-          <section
-            className="rounded-2xl border p-4 space-y-2.5"
-            style={{
-              backgroundColor: theme.panelBg,
-              borderColor: theme.panelBorder,
-            }}
-            aria-label="Tiến độ các đội quân"
-          >
-            <h2 className="text-xs font-bold" style={{ color: theme.textSecondary }}>
-              Bảng tiến độ các đội
-            </h2>
-            <div className="space-y-2">
-              {gameState.config.players.map((p, idx) => {
-                const isTurn = idx === gameState.currentPlayerIndex && gameState.phase !== 'finished';
-                const pHorses = gameState.horses.filter((h) => h.playerId === p.id);
-                const homeSteps = pHorses
-                  .filter((h) => h.location === 'home')
-                  .map((h) => h.homeStep)
-                  .sort((a, b) => b - a);
-                const onTrackCount = pHorses.filter((h) => h.location === 'track').length;
-                const kicks = gameState.stats[p.id]?.kicks ?? 0;
+        </div>
 
-                return (
-                  <div
-                    key={p.id}
-                    className="p-2.5 rounded-xl border flex items-center gap-2.5 transition-colors"
-                    style={{
-                      backgroundColor: isTurn ? theme.panelBgSubtle : 'transparent',
-                      borderColor: isTurn ? p.color : theme.panelBorder,
-                    }}
-                  >
-                    <MiniHorsePreview
-                      color={p.color}
-                      clubId={p.clubId}
-                      isDark={theme.isDark}
-                      themeId={theme.id}
-                      size={38}
-                      number={idx + 1}
-                    />
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-center justify-between gap-1.5">
-                        <span className="text-xs font-bold truncate flex items-center gap-1">
-                          {p.type === 'ai' ? (
-                            <Bot className="w-3 h-3 shrink-0" style={{ color: theme.textMuted }} />
-                          ) : (
-                            <User className="w-3 h-3 shrink-0" style={{ color: theme.textMuted }} />
-                          )}
-                          <span className="truncate">{p.name}</span>
-                        </span>
-                        <span
-                          className="text-[11px] font-mono-num shrink-0"
-                          style={{ color: theme.textMuted }}
-                        >
-                          Đá: {kicks}
-                        </span>
-                      </div>
-                      <div
-                        className="text-[11px] font-mono-num mt-0.5 flex items-center gap-2"
-                        style={{ color: theme.textSecondary }}
-                      >
-                        <span>Đường: {onTrackCount}</span>
-                        <span aria-hidden="true">·</span>
-                        <span>
-                          Chuồng: {homeSteps.length > 0 ? homeSteps.join(',') : '0/4'}
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </section>
+        <div data-progress-column className="order-3">
+          <TeamProgressPanel state={gameState} theme={theme} />
         </div>
 
         {/* Right Move History & Time-Travel Panel */}

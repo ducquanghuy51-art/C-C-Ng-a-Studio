@@ -93,6 +93,7 @@ export const DiceTray: React.FC<DiceTrayProps> = ({
 
   return (
     <section
+      data-dice-panel
       className="rounded-2xl border p-4 space-y-3"
       style={{
         backgroundColor: theme.panelBg,
@@ -101,7 +102,7 @@ export const DiceTray: React.FC<DiceTrayProps> = ({
       aria-label="Khu vực tung xúc xắc"
     >
       {/* Current Turn Header */}
-      <div className="flex items-center justify-between gap-2">
+      <div data-dice-header className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2.5 min-w-0">
           <span
             className="w-3.5 h-3.5 rounded-full shrink-0 border"
@@ -134,6 +135,7 @@ export const DiceTray: React.FC<DiceTrayProps> = ({
 
       {/* Three.js WebGL PBR 3D Dice Studio Viewport (Zero backdrop-filter overlays) */}
       <div
+        data-dice-stage
         className="rounded-xl border overflow-hidden"
         style={{
           borderColor: theme.panelBorder,
@@ -152,6 +154,7 @@ export const DiceTray: React.FC<DiceTrayProps> = ({
 
       {/* Crisp Settled Top-Face Readout Bar */}
       <div
+        data-dice-readout
         className="flex items-center justify-between px-1 text-xs font-mono-num min-h-[18px]"
         style={{ color: theme.textMuted }}
       >
@@ -173,6 +176,7 @@ export const DiceTray: React.FC<DiceTrayProps> = ({
 
       {/* Live Status Message */}
       <p
+        data-dice-status
         className="text-xs leading-relaxed text-center min-h-[32px] flex items-center justify-center"
         style={{ color: theme.textSecondary }}
         aria-live="polite"
@@ -258,7 +262,7 @@ export const DiceTray: React.FC<DiceTrayProps> = ({
 
       {/* Primary Action Button */}
       {!isPaused && !isRolling && phase === 'awaiting-move' && currentPlayer.type === 'human' && selectableMoves.length > 0 && (
-        <div className="space-y-2">
+        <div data-dice-choices className="space-y-2">
           <p className="text-sm font-semibold" style={{ color: theme.textSecondary }}>Chọn quân ngựa</p>
           <div className="grid grid-cols-2 gap-2">
             {selectableMoves.map(move => {
@@ -275,6 +279,7 @@ export const DiceTray: React.FC<DiceTrayProps> = ({
       {aiPausedForHistory && currentPlayer.type === 'ai' && phase !== 'finished' ? (
         <button
           type="button"
+          data-dice-action
           onClick={onResumeAi}
           className="w-full py-3 px-4 rounded-xl font-semibold text-sm flex items-center justify-center gap-2 transition-transform active:scale-[0.98] cursor-pointer whitespace-nowrap"
           style={{
@@ -288,6 +293,7 @@ export const DiceTray: React.FC<DiceTrayProps> = ({
       ) : (
         <button
           type="button"
+          data-dice-action
           onClick={onRoll}
           disabled={!canHumanRoll}
           data-testid="roll-dice-btn"
