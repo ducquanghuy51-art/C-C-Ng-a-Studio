@@ -55,6 +55,7 @@ import {
 import { DiceTray, type TwoDiceFilterMode } from './components/DiceTray';
 import { HistoryPanel } from './components/HistoryPanel';
 import { TeamProgressPanel } from './components/TeamProgressPanel';
+import { MoveRail } from './components/MoveRail';
 import {
   LudoBoard,
   type ActiveFlybackAnimation,
@@ -1090,6 +1091,9 @@ export default function App() {
             isShaking={isShaking}
             onSelectHorseMove={handleSelectHorseMove}
           />
+          <MoveRail state={gameState} theme={theme} moves={filteredMoves} legalMoves={legalMoves}
+            filter={effectiveTwoDiceFilter} enabled={screen === 'playing' && !isRolling && !hopAnim}
+            onFilter={setTwoDiceFilter} onSelect={handleSelectHorseMove} />
         </div>
 
         {/* Left Control & Dice Column (order-2 on mobile so Dice sits right below Board!) */}
@@ -1104,14 +1108,9 @@ export default function App() {
             phase={gameState.phase}
             currentPlayer={currentPlayer}
             statusMessage={statusMessage}
-            legalMoves={legalMoves}
-            selectableMoves={filteredMoves}
-            twoDiceFilter={effectiveTwoDiceFilter}
             aiPausedForHistory={aiPausedForHistory}
             isPaused={screen === 'paused'}
-            onChangeTwoDiceFilter={setTwoDiceFilter}
             onRoll={handleHumanRoll}
-            onSelectHorse={handleSelectHorseMove}
             onResumeAi={() => setAiPausedForHistory(false)}
             onDiceBounce={handleDiceBounce}
             onDiceSettled={handleDiceSettled}

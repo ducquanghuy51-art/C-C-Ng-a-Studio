@@ -123,12 +123,13 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
 
   return (
     <div
+      data-setup-shell
       className="min-h-screen w-full transition-colors duration-300 flex flex-col justify-between px-4 py-6 sm:px-8 sm:py-8"
       style={{ backgroundColor: theme.appBg, color: theme.textPrimary }}
     >
-      <main className="max-w-6xl w-full mx-auto flex-1 flex flex-col justify-center gap-6 lg:gap-8">
+      <main data-setup-main className="max-w-6xl w-full mx-auto flex-1 flex flex-col justify-center gap-6 lg:gap-8">
         {/* Top Row: Bespoke Royal SVG Crest Lockup + Single-Row Aligned Theme Bar */}
-        <header className="flex flex-col xl:flex-row xl:items-center justify-between gap-4">
+        <header data-setup-header className="flex flex-col xl:flex-row xl:items-center justify-between gap-4">
           <div className="flex items-center gap-3.5 min-w-0">
             {/* Custom Inline SVG Royal Horse Emblem */}
             <svg
@@ -193,6 +194,8 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
                   type="button"
                   onClick={() => handleSelectTheme(t.id)}
                   aria-pressed={active}
+                  aria-label={t.name}
+                  title={t.name}
                   className="px-3 py-2 rounded-lg text-left transition-all cursor-pointer flex items-center justify-center sm:justify-start gap-2 shrink-0"
                   style={{
                     backgroundColor: active ? theme.panelBgSubtle : 'transparent',
@@ -220,7 +223,7 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
         </header>
 
         {(onResume || records.length > 0) && (
-          <section className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border p-4"
+          <section data-setup-resume className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border p-4"
             style={{ backgroundColor: theme.panelBg, borderColor: theme.panelBorder }}>
             <div>
               <h2 className="font-semibold">Hành trình của bạn</h2>
@@ -243,9 +246,10 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
         )}
 
         {/* Main 2-Column Studio Stage */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <div data-setup-grid className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           {/* Left Column (7 cols): Players & Custom Color Studio */}
           <section
+            data-setup-players
             className="lg:col-span-7 rounded-2xl border p-5 space-y-5"
             style={{
               backgroundColor: theme.panelBg,
@@ -358,6 +362,7 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
                 return (
                   <div key={player.id}>
                     <div
+                      data-setup-player-row
                       className="p-3 rounded-xl border flex flex-wrap sm:flex-nowrap items-center gap-2.5 transition-colors"
                       style={{
                         backgroundColor: theme.panelBgSubtle,
@@ -526,6 +531,7 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
 
           {/* Right Column (5 cols): Live Board Miniature + Rules + Primary Start CTA */}
           <section
+            data-setup-rules
             className="lg:col-span-5 rounded-2xl border p-5 space-y-5"
             style={{
               backgroundColor: theme.panelBg,
@@ -691,7 +697,9 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
               </button>
             </div>
 
-            {/* Primary Start CTA */}
+          </section>
+        </div>
+        <div data-setup-start>
             <button
               type="button"
               data-start="true"
@@ -705,7 +713,6 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
               <Play className="w-5 h-5 fill-current" />
               <span>Bắt đầu ván đấu</span>
             </button>
-          </section>
         </div>
       </main>
 
