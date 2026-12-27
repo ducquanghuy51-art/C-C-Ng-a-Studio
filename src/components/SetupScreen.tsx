@@ -19,6 +19,7 @@ import { ClubCrestIcon } from './ClubCrestSvg';
 import { ClubPickerPopover } from './ClubPickerPopover';
 import { ColorPickerPopover } from './ColorPickerPopover';
 import { MiniHorsePreview } from './HorseSvg';
+import { SetupDialog } from './SetupDialog';
 
 export interface SetupScreenProps {
   initialConfig: GameConfig;
@@ -318,7 +319,7 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
             )}
 
             {/* Player Rows */}
-            <div className="space-y-3">
+            <div data-setup-player-list className="space-y-3">
               {activePlayers.map((player, idx) => {
                 const isColorOpen =
                   openPopover?.idx === idx && openPopover.kind === 'color';
@@ -373,6 +374,7 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
                           : theme.panelBorder,
                       }}
                     >
+                      <div data-player-tools>
                       {/* Horse Preview + Color Swatch Trigger */}
                       <button
                         type="button"
@@ -437,9 +439,10 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
                         </span>
                         <Shield className="w-3 h-3 opacity-65 sm:hidden" />
                       </button>
+                      </div>
 
                       {/* Name Input + Corner Label */}
-                      <div className="flex-1 min-w-[110px]">
+                      <div data-player-name className="flex-1 min-w-[110px]">
                         <input
                           type="text"
                           value={playerDrafts[idx].name}
@@ -457,7 +460,7 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
                       </div>
 
                       {/* Human vs AI Toggle */}
-                      <div
+                      <div data-player-mode
                         className="flex items-center gap-1 p-1 rounded-lg border shrink-0"
                         style={{
                           backgroundColor: theme.panelBg,
@@ -501,8 +504,9 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
                       </div>
                     </div>
 
-                    {/* Inline Expandable Full-Spectrum Color Picker */}
+                    {/* Pickers use the top layer so the setup layout stays still. */}
                     {isColorOpen && (
+                      <SetupDialog label={`Màu của ${player.name}`} background={theme.appBg} onClose={() => setOpenPopover(null)}>
                       <ColorPickerPopover
                         playerName={player.name}
                         color={player.color}
@@ -511,10 +515,12 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
                         onChange={(hex) => updatePlayer(idx, { color: hex })}
                         onClose={() => setOpenPopover(null)}
                       />
+                      </SetupDialog>
                     )}
 
-                    {/* Inline Expandable European Football Club Crest Picker */}
+                    {/* Club picker */}
                     {isClubOpen && (
+                      <SetupDialog label={`Câu lạc bộ của ${player.name}`} background={theme.appBg} onClose={() => setOpenPopover(null)}>
                       <ClubPickerPopover
                         playerName={player.name}
                         selectedClubId={player.clubId}
@@ -522,6 +528,7 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
                         onSelectClub={handlePickClub}
                         onClose={() => setOpenPopover(null)}
                       />
+                      </SetupDialog>
                     )}
                   </div>
                 );

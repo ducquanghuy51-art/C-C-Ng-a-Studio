@@ -203,58 +203,74 @@ html:has([data-setup-shell]), body:has([data-setup-shell]), #root:has([data-setu
   [data-setup-grid] > section { grid-column: auto; min-height: 0; overflow-y: auto; }
 }
 @media (min-width: 700px) and (orientation: portrait) {
-  [data-setup-header] [role="group"] button > span:last-child { display: none; }
-  [data-setup-header] [role="group"] button { padding: .55rem; }
+  [data-setup-header] { flex-direction: column; align-items: stretch; }
+  [data-setup-header] [role="group"] { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); width: 100%; }
+  [data-setup-header] [role="group"] button { justify-content: center; padding: .55rem .35rem; }
 }
 
-/* The rail occupies a reserved strip beside the board in every game phase. */
-[data-board-column] {
-  display: flex;
-  flex-direction: row;
-  align-items: stretch;
-  justify-content: center;
-  gap: .45rem;
-  min-width: 0;
-}
-[data-board-column] > [data-testid="ludo-board-container"] {
-  width: calc(100% - 68px);
-  flex: 0 1 auto;
-  min-width: 0;
-}
-[data-move-rail] { position: relative; width: 60px; flex: 0 0 60px; min-height: 0; }
-.move-rail-inner {
-  position: absolute;
-  inset: 0;
-  border: 1px solid;
-  border-radius: .9rem;
-  padding: .35rem;
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  gap: .35rem;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  scrollbar-width: none;
-}
-.move-rail-heading, .move-rail-caption { text-align: center; font-size: .65rem; font-weight: 700; line-height: 1.2; }
-.move-rail-heading { padding: .25rem 0; }
-.move-rail-caption { font-weight: 500; opacity: .75; }
-.move-rail-horse {
-  flex: none;
-  height: 42px;
-  width: 100%;
-  border: 1px solid;
-  border-radius: .65rem;
+/* Player controls adapt to the available panel width. */
+[data-setup-players] { container-type: inline-size; }
+[data-setup-player-list] { display: grid; gap: .65rem; }
+[data-setup-player-list] > * { min-width: 0; margin: 0 !important; }
+[data-setup-player-row] {
   display: grid;
-  place-items: center;
-  font-size: 1rem;
-  font-weight: 700;
-  touch-action: manipulation;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: .5rem;
 }
-.move-rail-horse:disabled { opacity: .48; cursor: default; }
-.move-rail-horse:not(:disabled):active { transform: scale(.95); }
-.move-rail-dice { display: flex; flex-direction: column; gap: .25rem; border-top: 1px solid currentColor; padding-top: .35rem; }
-.move-rail-dice button { border: 1px solid; border-radius: .5rem; min-height: 34px; font-size: .65rem; font-weight: 700; white-space: nowrap; }
+[data-player-tools] { display: flex; align-items: center; gap: .35rem; min-width: 0; }
+[data-player-name] { min-width: 0; }
+[data-player-name] input { min-width: 0; }
+[data-player-name] > div { flex-wrap: wrap; gap: .2rem; }
+[data-player-mode] { justify-content: center; }
+@container (max-width: 560px) {
+  [data-setup-player-row] { grid-template-columns: auto minmax(0, 1fr); }
+  [data-player-mode] { grid-column: 1 / -1; width: 100%; }
+  [data-player-mode] button { flex: 1; justify-content: center; min-height: 32px; }
+  [data-player-tools] > button:nth-child(2) > span { display: none; }
+}
+@media (orientation: portrait) and (min-width: 700px) {
+  [data-setup-grid] {
+    grid-template-columns: minmax(0, 1fr) !important;
+    grid-template-rows: auto auto !important;
+    align-content: start;
+    overflow-y: auto;
+    align-items: start;
+  }
+  [data-setup-grid] > section { overflow: visible; }
+  [data-setup-player-list] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  [data-setup-player-row] { grid-template-columns: auto minmax(0, 1fr); }
+  [data-player-mode] { grid-column: 1 / -1; width: 100%; }
+  [data-player-mode] button { flex: 1; justify-content: center; min-height: 36px; }
+  [data-player-tools] > button:nth-child(2) > span { display: none; }
+  [data-setup-start] { width: 100%; }
+}
+@media (orientation: portrait) and (max-width: 699px) {
+  [data-setup-header] [role="group"] { display: flex; width: 100%; }
+  [data-setup-header] [role="group"] { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  [data-setup-header] [role="group"] button { padding: .45rem .15rem; min-width: 0; }
+  [data-setup-header] [role="group"] button > span:first-child { display: none; }
+  [data-setup-header] [role="group"] button > span:last-child { white-space: normal; text-align: center; font-size: .62rem; line-height: 1.2; }
+  [data-setup-start] { width: 100%; }
+}
+[data-setup-dialog] {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  width: min(540px, calc(100vw - 24px));
+  max-width: none;
+  max-height: calc(100dvh - 32px);
+  padding: 0;
+  border: 0;
+  border-radius: .85rem;
+  overflow: auto;
+  color: inherit;
+}
+[data-setup-dialog]::backdrop { background: rgb(10 18 30 / .55); }
+[data-setup-dialog] > div { margin: 0; }
+[data-dice-options] { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .25rem; }
+[data-dice-options] button { min-height: 36px; border: 1px solid; border-radius: .5rem; font-size: .7rem; font-weight: 600; white-space: nowrap; }
+[data-dice-options] button:disabled { opacity: .5; }
 [data-dice-action] { height: 44px; min-height: 44px; max-height: 44px; overflow: hidden; white-space: nowrap !important; }
 [data-dice-action] > span { overflow: hidden; text-overflow: ellipsis; }
 @media (orientation: landscape) and (min-width: 850px) and (min-height: 550px) {
@@ -266,10 +282,7 @@ html:has([data-setup-shell]), body:has([data-setup-shell]), #root:has([data-setu
   [data-board-column] > [data-testid="ludo-board-container"] { width: min(calc(100% - 68px), calc(46dvh - 88px)); }
 }
 @media (max-width: 600px) {
-  [data-move-rail] { width: 48px; flex-basis: 48px; }
-  [data-board-column] > [data-testid="ludo-board-container"] { width: calc(100% - 56px); }
-  .move-rail-inner { padding: .2rem; gap: .2rem; }
-  .move-rail-horse { height: 36px; }
+  [data-setup-player-row] { padding: .55rem; }
 }
 
 /* Board Shake Animation on Kick / Knockout */

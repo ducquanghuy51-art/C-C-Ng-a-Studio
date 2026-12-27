@@ -1,6 +1,6 @@
 import React from 'react';
 import { Dices, Play } from 'lucide-react';
-import type { DiceMode, PlayerConfig, TurnPhase } from '../game/types';
+import type { DiceMode, MoveOption, PlayerConfig, TurnPhase } from '../game/types';
 import type { ThemeConfig } from '../themes/themes';
 import { Dice3DStage } from './Dice3DStage';
 
@@ -16,6 +16,9 @@ export interface DiceTrayProps {
   phase: TurnPhase;
   currentPlayer: PlayerConfig;
   statusMessage: string;
+  legalMoves: MoveOption[];
+  twoDiceFilter: TwoDiceFilterMode;
+  onChangeTwoDiceFilter: (mode: TwoDiceFilterMode) => void;
   aiPausedForHistory: boolean;
   isPaused?: boolean;
   onRoll: () => void;
@@ -34,6 +37,9 @@ export const DiceTray: React.FC<DiceTrayProps> = ({
   phase,
   currentPlayer,
   statusMessage,
+  legalMoves,
+  twoDiceFilter,
+  onChangeTwoDiceFilter,
   aiPausedForHistory,
   isPaused = false,
   onRoll,
@@ -60,6 +66,17 @@ export const DiceTray: React.FC<DiceTrayProps> = ({
   };
 
   const usedFlags = displayValues.map((_, idx) => isDieUsed(idx));
+  const canChooseDice = !isPaused && !isRolling && phase === 'awaiting-move' &&
+    currentPlayer.type === 'human' && remainingDice.length === 2;
+  const diceChoices: { id: TwoDiceFilterMode; label: string; title: string; available: boolean }[] = [
+    { id: 'deploy', label: 'Ra quân', title: 'Xuất quân', available: legalMoves.some(m => m.kind === 'deploy') },
+    { id: 'combine', label: 'Gộp', title: 'Gộp hai xúc xắc', available: legalMoves.some(m => m.kind !== 'deploy' && m.diceIndices.length === 2) },
+    ...([0, 1] as const).map(i => ({ id: (i === 0 ? 'die0' : 'die1') as TwoDiceFilterMode,
+      label: `X${i + 1}${remainingDice[i] ? ` · ${remainingDice[i]}` : ''}`,
+      title: `Dùng xúc xắc thứ ${i + 1}`,
+      available: legalMoves.some(m => m.diceIndices.length === 1 && m.diceIndices[0] === i) &&
+        !(i === 1 && remainingDice[0] === remainingDice[1]) })),
+  ];
 
   return (
     <section
@@ -199,6 +216,15 @@ export const DiceTray: React.FC<DiceTrayProps> = ({
           </span>
         </button>
       )}
+      {diceMode === 2 && <div data-dice-options role="group" aria-label="Cách dùng xúc xắc">
+        {diceChoices.map(choice => <button key={choice.id} type="button" title={choice.title}
+          aria-label={choice.title} aria-pressed={canChooseDice && twoDiceFilter === choice.id}
+          disabled={!canChooseDice || !choice.available} onClick={() => onChangeTwoDiceFilter(choice.id)}
+          style={{ borderColor: canChooseDice && twoDiceFilter === choice.id ? theme.accent : theme.panelBorder,
+            color: canChooseDice && twoDiceFilter === choice.id ? theme.accent : theme.textSecondary }}>
+          {choice.label}
+        </button>)}
+      </div>}
     </section>
   );
 };
