@@ -887,13 +887,13 @@ export default function App() {
       {/* Compact Game Utility Bar (No website nav chrome — pure tabletop controls) */}
       <div
         data-game-header
-        className="w-full border-b px-3 sm:px-5 py-2.5 flex flex-wrap items-center justify-between gap-3"
+        className="w-full border-b px-3 sm:px-5 py-2.5"
         style={{
           backgroundColor: theme.panelBg,
           borderColor: theme.panelBorder,
         }}
       >
-        <div className="flex items-center gap-2.5 min-w-0">
+        <div data-game-brand className="flex items-center gap-2.5 min-w-0">
           <span className="font-display text-lg font-extrabold tracking-tight whitespace-nowrap">
             Cờ Cá Ngựa Studio
           </span>
@@ -905,7 +905,7 @@ export default function App() {
           </span>
         </div>
 
-        <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap justify-end">
+        <div data-game-preferences className="flex items-center gap-1.5 sm:gap-2">
           {/* Quick Instant Theme Switcher */}
           <div
             className="flex items-center gap-1 p-0.5 rounded-lg border shrink-0"
@@ -998,6 +998,8 @@ export default function App() {
             />
           </div>
 
+        </div>
+
           {/* Direct Game Controls: Tạm dừng / Tiếp tục, Chơi lại từ đầu, Chơi ván mới */}
           <div data-game-commands role="group" aria-label="Điều khiển ván chơi">
           <button
@@ -1064,7 +1066,6 @@ export default function App() {
             <PlusCircle className="w-3.5 h-3.5" />
           </button>
           </div>
-        </div>
       </div>
 
       {/* Main 3-Zone Responsive Studio Arena */}

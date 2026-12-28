@@ -177,8 +177,9 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
             </div>
           </div>
 
-          {/* Unified Single-Row 4-Theme Segmented Bar (2x2 clean grid only on tiny phones) */}
+          {/* Theme selector */}
           <div
+            data-setup-themes
             className="grid grid-cols-2 sm:inline-flex sm:flex-nowrap items-center gap-1 p-1 rounded-xl border shrink-0 self-start xl:self-center"
             style={{
               backgroundColor: theme.panelBg,
