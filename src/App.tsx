@@ -8,6 +8,7 @@ import {
   RotateCcw,
   PlusCircle,
   Palette,
+  ChevronDown,
 } from 'lucide-react';
 import type { ClubId } from './data/clubs';
 import { chooseBestAiMove } from './game/ai';
@@ -908,6 +909,7 @@ export default function App() {
         <div data-game-preferences className="flex items-center gap-1.5 sm:gap-2">
           {/* Quick Instant Theme Switcher */}
           <div
+            data-game-theme-list
             className="flex items-center gap-1 p-0.5 rounded-lg border shrink-0"
             style={{
               backgroundColor: theme.panelBgSubtle,
@@ -945,6 +947,27 @@ export default function App() {
               );
             })}
           </div>
+
+          <label
+            data-game-compact-theme
+            title="Chọn giao diện bàn cờ"
+            style={{ backgroundColor: theme.panelBgSubtle, borderColor: theme.panelBorder }}
+          >
+            <span
+              className="theme-swatch"
+              style={{ backgroundColor: theme.boardOuterBg, borderColor: theme.boardFrameStroke }}
+            />
+            <ChevronDown size={14} aria-hidden="true" />
+            <select
+              aria-label="Chọn giao diện bàn cờ"
+              value={themeId}
+              onChange={(event) => setThemeId(event.target.value as ThemeId)}
+            >
+              {THEME_LIST.map((option) => (
+                <option key={option.id} value={option.id}>{option.name}</option>
+              ))}
+            </select>
+          </label>
 
           {/* Danger Alert Toggle */}
           <button
