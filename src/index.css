@@ -63,9 +63,6 @@ button, [role="button"] { touch-action: manipulation; }
 
 @media (orientation: landscape) and (min-width: 850px) and (min-height: 550px) {
   [data-game-header] { flex-wrap: nowrap; gap: 0.75rem; }
-  [data-game-header] [role="group"] button > span:first-child { display: none; }
-  [data-game-header] [role="group"] button > span:last-child { display: block; }
-  [data-game-header] [role="group"] button { padding: 0.45rem; }
   html:has([data-game-shell]), body:has([data-game-shell]) { height: 100%; overflow: hidden; }
   #root:has([data-game-shell]) { height: 100%; }
   [data-game-shell] { height: 100%; min-height: 0; overflow: hidden; }
@@ -246,11 +243,8 @@ html:has([data-setup-shell]), body:has([data-setup-shell]), #root:has([data-setu
   [data-setup-start] { width: 100%; }
 }
 @media (orientation: portrait) and (max-width: 699px) {
-  [data-setup-header] [role="group"] { display: flex; width: 100%; }
-  [data-setup-header] [role="group"] { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
-  [data-setup-header] [role="group"] button { padding: .45rem .15rem; min-width: 0; }
-  [data-setup-header] [role="group"] button > span:first-child { display: none; }
-  [data-setup-header] [role="group"] button > span:last-child { white-space: normal; text-align: center; font-size: .62rem; line-height: 1.2; }
+  [data-setup-header] [role="group"] { display: grid; width: 100%; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  [data-setup-header] [role="group"] button { min-width: 0; }
   [data-setup-start] { width: 100%; }
 }
 [data-setup-dialog] {

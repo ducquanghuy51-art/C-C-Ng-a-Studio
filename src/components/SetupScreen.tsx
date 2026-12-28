@@ -197,14 +197,14 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
                   aria-pressed={active}
                   aria-label={t.name}
                   title={t.name}
-                  className="px-3 py-2 rounded-lg text-left transition-all cursor-pointer flex items-center justify-center sm:justify-start gap-2 shrink-0"
+                  className="theme-option setup-theme-option"
                   style={{
                     backgroundColor: active ? theme.panelBgSubtle : 'transparent',
                     boxShadow: active ? `inset 0 0 0 1.5px ${theme.accent}` : 'none',
                   }}
                 >
                   <span
-                    className="w-3.5 h-3.5 rounded-sm shrink-0 border"
+                    className="theme-swatch"
                     style={{
                       backgroundColor: t.boardOuterBg,
                       borderColor: t.boardFrameStroke,
@@ -212,7 +212,7 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
                     aria-hidden="true"
                   />
                   <span
-                    className="text-xs font-semibold whitespace-nowrap"
+                    className="theme-label"
                     style={{ color: active ? theme.textPrimary : theme.textSecondary }}
                   >
                     {t.name}
@@ -233,8 +233,8 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
               </p>
             </div>
             {onResume && <button type="button" onClick={onResume}
-              className="rounded-xl px-5 py-3 font-bold" style={{ backgroundColor: theme.accent, color: theme.accentText }}>
-              Tiếp tục ván
+              className="centered-action rounded-xl px-5 py-3 font-bold" style={{ backgroundColor: theme.accent, color: theme.accentText }}>
+              Tiếp tục
             </button>}
             {records.length > 0 && <details className="w-full text-sm" style={{ color: theme.textSecondary }}>
               <summary className="cursor-pointer font-semibold">Kỷ lục &amp; kết quả gần đây</summary>
@@ -614,7 +614,7 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
                   type="button"
                   onClick={() => setDiceMode(1)}
                   aria-pressed={diceMode === 1}
-                  className="p-3 rounded-xl border text-left transition-colors cursor-pointer"
+                  className="dice-mode-option p-3 rounded-xl border text-left transition-colors cursor-pointer"
                   style={{
                     backgroundColor:
                       diceMode === 1 ? theme.panelBgSubtle : 'transparent',
@@ -630,7 +630,7 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
                   type="button"
                   onClick={() => setDiceMode(2)}
                   aria-pressed={diceMode === 2}
-                  className="p-3 rounded-xl border text-left transition-colors cursor-pointer"
+                  className="dice-mode-option p-3 rounded-xl border text-left transition-colors cursor-pointer"
                   style={{
                     backgroundColor:
                       diceMode === 2 ? theme.panelBgSubtle : 'transparent',
@@ -718,7 +718,7 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
               }}
             >
               <Play className="w-5 h-5 fill-current" />
-              <span>Bắt đầu ván đấu</span>
+              <span>Bắt đầu</span>
             </button>
         </div>
       </main>

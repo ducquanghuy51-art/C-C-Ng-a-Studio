@@ -927,20 +927,20 @@ export default function App() {
                   title={t.name}
                   aria-label={`Chủ đề ${t.name}`}
                   aria-pressed={active}
-                  className="px-1.5 xl:px-2 py-1 rounded-md text-[11px] font-semibold transition-colors cursor-pointer whitespace-nowrap"
+                  className="theme-option game-theme-option"
                   style={{
                     backgroundColor: active ? theme.accent : 'transparent',
                     color: active ? theme.accentText : theme.textSecondary,
                   }}
                 >
-                  <span className="hidden xl:inline">{t.name}</span>
                   <span
-                    className="xl:hidden block w-3.5 h-3.5 rounded-sm border"
+                    className="theme-swatch"
                     style={{
                       backgroundColor: t.boardOuterBg,
                       borderColor: t.boardFrameStroke,
                     }}
                   />
+                  <span className="theme-label">{t.name}</span>
                 </button>
               );
             })}
@@ -953,7 +953,7 @@ export default function App() {
             aria-pressed={showDangerAlert}
             title="Bật/tắt cảnh báo nguy hiểm"
             aria-label="Bật hoặc tắt cảnh báo nguy hiểm"
-            className="px-2 py-1.5 rounded-lg border text-xs font-semibold flex items-center gap-1 cursor-pointer whitespace-nowrap shrink-0"
+            className="header-toggle centered-action px-2 rounded-lg border text-xs font-semibold cursor-pointer whitespace-nowrap shrink-0"
             style={{
               backgroundColor: showDangerAlert ? theme.panelBgSubtle : 'transparent',
               borderColor: showDangerAlert ? '#EF4444' : theme.panelBorder,
@@ -966,7 +966,7 @@ export default function App() {
 
           {/* Audio Mute + Volume Slider */}
           <div
-            className="flex items-center gap-1.5 px-2 py-1 rounded-lg border shrink-0"
+            className="audio-control flex items-center gap-1.5 px-2 rounded-lg border shrink-0"
             style={{
               backgroundColor: theme.panelBgSubtle,
               borderColor: theme.panelBorder,
@@ -977,7 +977,7 @@ export default function App() {
               onClick={() => setMuted((v) => !v)}
               aria-label={muted ? 'Bật âm thanh' : 'Tắt âm thanh'}
               title="Bật/tắt âm thanh (M)"
-              className="p-0.5 cursor-pointer"
+              className="audio-toggle centered-action cursor-pointer"
               style={{ color: muted ? theme.textMuted : theme.accent }}
             >
               {muted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
@@ -999,13 +999,15 @@ export default function App() {
           </div>
 
           {/* Direct Game Controls: Tạm dừng / Tiếp tục, Chơi lại từ đầu, Chơi ván mới */}
+          <div data-game-commands role="group" aria-label="Điều khiển ván chơi">
           <button
             type="button"
             onClick={() => screen === 'paused' ? setScreen('playing') : pauseGame()}
             title={screen === 'paused' ? 'Tiếp tục ván đấu (Esc)' : 'Tạm dừng ván đấu (Esc)'}
             aria-label={screen === 'paused' ? 'Tiếp tục' : 'Tạm dừng'}
+            aria-pressed={screen === 'paused'}
             data-testid="pause-toggle-btn"
-            className="px-2.5 py-1.5 rounded-lg border text-xs font-semibold flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0"
+            className="game-command"
             style={{
               backgroundColor:
                 screen === 'paused' ? theme.accent : theme.panelBgSubtle,
@@ -1015,15 +1017,9 @@ export default function App() {
             }}
           >
             {screen === 'paused' ? (
-              <>
-                <Play className="w-3.5 h-3.5 fill-current" />
-                <span>Tiếp tục</span>
-              </>
+              <Play className="w-3.5 h-3.5 fill-current" />
             ) : (
-              <>
-                <Pause className="w-3.5 h-3.5" />
-                <span>Tạm dừng</span>
-              </>
+              <Pause className="w-3.5 h-3.5" />
             )}
           </button>
 
@@ -1039,7 +1035,7 @@ export default function App() {
             title="Chơi lại từ đầu với cấu hình hiện tại"
             aria-label="Chơi lại từ đầu"
             data-testid="restart-match-btn"
-            className="px-2.5 py-1.5 rounded-lg border text-xs font-semibold flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0"
+            className="game-command"
             style={{
               backgroundColor: theme.panelBgSubtle,
               borderColor: theme.panelBorder,
@@ -1047,7 +1043,6 @@ export default function App() {
             }}
           >
             <RotateCcw className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">Chơi lại từ đầu</span>
           </button>
 
           <button
@@ -1059,7 +1054,7 @@ export default function App() {
             title="Quay về cài đặt để chơi ván mới"
             aria-label="Chơi ván mới"
             data-testid="new-match-btn"
-            className="px-2.5 py-1.5 rounded-lg border text-xs font-semibold flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0"
+            className="game-command"
             style={{
               backgroundColor: theme.panelBgSubtle,
               borderColor: theme.panelBorder,
@@ -1067,8 +1062,8 @@ export default function App() {
             }}
           >
             <PlusCircle className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">Chơi ván mới</span>
           </button>
+          </div>
         </div>
       </div>
 
